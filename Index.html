@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>認識自己：表象系統小測試</title>
+<meta name="claude:search" content="一個中文表象系統小測試，按視覺、聽覺、感覺和內在對話四種風格計分。參加者填寫姓名，每題按次序點選答案，完成後即時看到四項分數和簡介。類似VAK學習風格問卷。">
+<style>
+  :root{--ink:#1F1B4D;--muted:#5d5a7a;--bg:#f6f5fb;--card:#fff;--line:#e3e1ee;--v:#E76F51;--a:#2A9D8F;--k:#F2A541;--ad:#6C63FF}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang HK","Heiti TC",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  .wrap{max-width:620px;margin:0 auto;padding:20px 16px 40px}
+  h1{font-size:26px;margin:8px 0 8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+  .note{font-size:13.5px;color:var(--muted)}
+  input[type=text]{width:100%;font-size:17px;padding:12px;border:1px solid var(--line);border-radius:10px;font-family:inherit}
+  .btn{font-size:16px;font-weight:700;padding:13px 18px;border:none;border-radius:12px;background:var(--ink);color:#fff;font-family:inherit;width:100%}
+  .btn[disabled]{opacity:.35}
+  .ghost{background:none;border:none;color:var(--muted);font-size:15px;padding:10px 0;font-family:inherit}
+  .top{display:flex;align-items:center;justify-content:space-between}
+  .track{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 16px}
+  .fill{height:100%;background:var(--a);transition:width .25s}
+  .qtext{font-size:20px;font-weight:700;margin:6px 0 4px}
+  .hint{font-size:14px;color:var(--muted);margin:0 0 14px}
+  .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;font-size:16.5px;font-family:inherit;color:var(--ink);min-height:60px}
+  .opt .b{flex:none;width:34px;height:34px;border-radius:50%;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}
+  .opt.on{border-color:var(--ink)}
+  .opt.on .b{border:none;background:var(--ink);color:#fff}
+  .opt.last .b{background:#c9c6dc}
+  .scores .row{display:flex;align-items:center;gap:10px;margin:10px 0}
+  .scores .lab{width:92px;font-weight:700;font-size:15px}
+  .scores .tr{flex:1;height:22px;background:var(--bg);border-radius:8px;overflow:hidden}
+  .scores .f{height:100%;border-radius:8px}
+  .scores .num{width:44px;text-align:right;font-weight:700}
+  .style h3{margin:0 0 6px;font-size:18px}
+  .style ul{margin:6px 0 0;padding-left:20px}
+  .tag{display:inline-block;color:#fff;border-radius:8px;padding:2px 8px;font-size:13px;margin-right:6px}
+  .warn{background:#fff4e5;border:1px solid #f2c48d;border-radius:10px;padding:10px;font-size:14px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="start">
+    <h1>認識自己：表象系統小測試</h1>
+    <div class="card">
+      <p style="margin:0 0 8px">共 8 題，每題有四個答案。</p>
+      <p style="margin:0 0 8px">請<b>按次序點選</b>答案：</p><p style="margin:0 0 8px">第一下：最能形容你（4）<br>第二下：較能形容你（3）<br>第三下：不太能形容你（2）<br>餘下的一個會自動成為：最不能形容你（1）</p>
+      <p class="note" style="margin:0">請按你「現在」的真實情況作答，而非你「期望」自己的樣子。</p>
+    </div>
+    <div class="card">
+      <label for="name" style="display:block;font-weight:700;margin-bottom:8px">你的姓名</label>
+      <input id="name" type="text" autocomplete="name" placeholder="請輸入姓名">
+    </div>
+    <button class="btn" id="go" disabled>開始</button>
+  </section>
+
+  <section id="quiz" style="display:none">
+    <div class="top"><button class="ghost" id="back">‹ 上一題</button><span class="note" id="count"></span></div>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="qtext" id="qtext"></div>
+    <p class="hint" id="hint"></p>
+    <div id="opts"></div>
+    <button class="ghost" id="reset" style="display:none">重新選擇此題</button>
+  </section>
+
+  <section id="result" style="display:none"></section>
+</div>
+
+<script>
+{
+// Original 8 questions (尋究表象系統). Each option: [text, style].
+const QUESTIONS = [
+  { q:"你被委派一個新計劃，以下哪種方式會比較容易讓你了解清楚內容？", o:[
+    ["以書寫或圖形方式表達","V"],["向你講解","A"],["讓你親身嘗試","K"],["自己做分析","Ad"]]},
+  { q:"當我要做決定時，我會根據：", o:[
+    ["當時我的感覺","K"],["聽起來最適當的方法","A"],["看起來是最正確的方法","V"],["內心詳細的分析和研究","Ad"]]},
+  { q:"當你受困於某個問題時，怎樣做對你有幫助？", o:[
+    ["利用邏輯自己分析問題所在","Ad"],["寫下來，讓我可看見問題所在","V"],["對其他人講，或者聆聽別人意見","A"],["利用直覺或感覺判斷","K"]]},
+  { q:"在爭論的時候，最容易影響我的是：", o:[
+    ["對方的聲調","A"],["對方的表情、神態","V"],["對方爭論的理據","Ad"],["我能否感覺到對方的感受","K"]]},
+  { q:"回想一次特別的度假經驗時，最令你難忘的是：", o:[
+    ["度假地點的環境","V"],["和朋友間的談話","Ad"],["美妙的音樂／聲音","A"],["度假時的感受","K"]]},
+  { q:"我最容易：", o:[
+    ["調教音響時選擇最理想的音質","A"],["在有趣的事物上找出最值得思考的地方","Ad"],["選擇最舒適的傢俬","K"],["選擇最美麗悅目的顏色組合","V"]]},
+  { q:"有甚麼因素最能夠使你購買某樣產品？", o:[
+    ["產品所發出的聲音很吸引","A"],["當時的感覺","K"],["產品的外貌、形狀","V"],["分析產品的好壞","Ad"]]},
+  { q:"以下哪一句最能形容你？", o:[
+    ["我對四周所發出的聲音很敏感","A"],["我可以很容易地分析和了解最新的事物和資訊","Ad"],["我對衣服穿在身上的感覺很敏銳","K"],["我對色彩有強烈的反應","V"]]}
+];
+
+const STYLES = {
+  V:{name:"視覺型",en:"Visual",color:"var(--v)",
+     traits:["對顏色、圖像和景象敏感","容易記住看過的畫面","喜歡外型吸引的人和事","常用詞語：「看來」、「看到」"],
+     self:"你或許很需要「看得見」。試試把心裡的事寫下來或畫出來，用圖像與自己對話。"},
+  A:{name:"聽覺型",en:"Auditory",color:"var(--a)",
+     traits:["對聲音、語調和節奏敏感","喜歡聽音樂和聊天","喜歡聆聽和發問","常用詞語：「聽說」、「聽起來」"],
+     self:"你或許很容易受說話影響。留意你平日對自己說的話，是鼓勵還是批評？"},
+  K:{name:"感覺型",en:"Kinesthetic",color:"var(--k)",
+     traits:["注重感受，以及事情對人的意義","容易記住做過的事和去過的地方","要親身嘗試才明白","常用詞語：「覺得」、「感到」"],
+     self:"你或許很需要「感受得到」。留意身體和情緒給你的訊號，不要太快把它們壓下去。"},
+  Ad:{name:"內在對話型",en:"Auditory Digital",color:"var(--ad)",
+     traits:["喜歡思考和分析","重視決定是否合理","喜歡獨處，重視個人空間","常用詞語：「知道」、「合理」"],
+     self:"你的腦海中或許有很多聲音。試試分辨哪些是事實，哪些是你對自己過分嚴苛的批評。"}
+};
+
+const LABEL={4:"最能形容你（4）",3:"較能形容你（3）",2:"不太能形容你（2）",1:"最不能形容你（1）"};
+const answers = QUESTIONS.map(()=>({}));   // optIndex -> rank
+let cur = 0, busy = false;
+const $ = id=>document.getElementById(id);
+const nameEl = $("name");
+
+nameEl.addEventListener("input", ()=>{ $("go").disabled = !nameEl.value.trim(); });
+nameEl.addEventListener("keydown", e=>{ if(e.key==="Enter" && nameEl.value.trim()) start(); });
+$("go").addEventListener("click", start);
+$("back").addEventListener("click", ()=>{ if(busy) return; if(cur>0){cur--; show();} else { $("quiz").style.display="none"; $("start").style.display="block"; } });
+$("reset").addEventListener("click", ()=>{ if(busy) return; answers[cur]={}; show(); });
+
+function start(){ $("start").style.display="none"; $("quiz").style.display="block"; cur=0; show(); }
+
+function show(){
+  const item = QUESTIONS[cur], a = answers[cur];
+  $("count").textContent = `第 ${cur+1} / ${QUESTIONS.length} 題`;
+  $("fill").style.width = (cur/QUESTIONS.length*100)+"%";
+  $("qtext").textContent = item.q;
+  const n = Object.keys(a).length;
+  $("hint").textContent = "請點選：最能形容你（4）至最不能形容你（1）";
+  $("reset").style.display = n>0 ? "inline-block" : "none";
+  $("opts").innerHTML = item.o.map((o,i)=>{
+    const r = a[i];
+    return `<button type="button" class="opt${r?" on":""}${r===1?" last":""}" data-i="${i}"><span class="b">${r||""}</span><span></span></button>`;
+  }).join("");
+  $("opts").querySelectorAll(".opt").forEach((b,i)=>{
+    b.querySelector("span:last-child").textContent = item.o[i][0];
+    b.addEventListener("click", ()=>tap(i));
+  });
+}
+
+function tap(i){
+  if(busy) return;
+  const a = answers[cur];
+  if(a[i]){ // tapping a chosen one clears it and anything chosen after it
+    const r=a[i]; for(const k of Object.keys(a)) if(a[k]<=r) delete a[k];
+    show(); return;
+  }
+  const n = Object.keys(a).length;
+  a[i] = 4-n;
+  if(n+1===3){ // auto-fill the last one
+    const rest = [0,1,2,3].find(k=>!a[k]); a[rest]=1;
+    show(); busy=true;
+    setTimeout(()=>{ busy=false; if(cur<QUESTIONS.length-1){cur++; show();} else finish(); }, 450);
+    return;
+  }
+  show();
+}
+
+function score(){
+  const s={V:0,A:0,K:0,Ad:0};
+  QUESTIONS.forEach((item,qi)=>item.o.forEach((opt,oi)=>{ s[opt[1]] += answers[qi][oi]; }));
+  return s;
+}
+function finish(){
+    const s = score();
+  const max = Math.max(s.V,s.A,s.K,s.Ad);
+  const top = Object.keys(s).filter(k=>s[k]===max);
+  const raw = QUESTIONS.map((item,qi)=>item.o.map((opt,oi)=>opt[1]+answers[qi][oi]).join(" ")).join(" | ");
+  const payload = {name:nameEl.value.trim(), V:s.V, A:s.A, K:s.K, Ad:s.Ad, top:top.map(k=>STYLES[k].name).join("、"), raw};
+  showResult(s, top, null);
+  if (window.google && google.script && google.script.run){
+    google.script.run
+      .withSuccessHandler(()=>setSave("ok"))
+      .withFailureHandler(()=>setSave("fail"))
+      .saveResult(payload);
+  } else setSave("preview");
+}
+function setSave(state){
+  const el=document.getElementById("saveState");
+  if(!el) return;
+  el.className = state==="fail" ? "warn" : "note";
+  el.textContent = state==="ok" ? "你的結果已經記錄。" :
+                   state==="fail" ? "結果未能記錄，請把此頁截圖交給導師。" :
+                   "預覽模式：結果沒有記錄。";
+}
+function showResult(s, top){
+  document.getElementById("quiz").style.display="none";
+  const r=document.getElementById("result"); r.style.display="block";
+  const order = Object.keys(s).sort((a,b)=>s[b]-s[a]);
+  const name = nameEl.value.trim();
+  let html = `<div class="card"><h2 style="margin:0 0 4px">${esc(name)}，你的結果</h2>
+    <p class="note" style="margin:0 0 8px">每項最低 8 分，最高 32 分，四項總和為 80 分。</p><div class="scores">`;
+  order.forEach(k=>{
+    const pct = (s[k]-8)/(32-8)*100;
+    html += `<div class="row"><div class="lab">${STYLES[k].name}</div><div class="tr"><div class="f" style="width:${Math.max(pct,4)}%;background:${STYLES[k].color}"></div></div><div class="num">${s[k]}</div></div>`;
+  });
+  html += `</div><p id="saveState" class="note">正在記錄結果…</p></div>`;
+  html += `<div class="card"><p style="margin:0">你最常用的是 <b>${top.map(k=>STYLES[k].name).join("、")}</b>。</p>
+    <p class="note" style="margin:6px 0 0">這不是標籤，也沒有好壞之分。每個人四種都會用，只是習慣不同。</p></div>`;
+  order.forEach(k=>{
+    const st=STYLES[k];
+    html += `<div class="card style"><h3><span class="tag" style="background:${st.color}">${s[k]}</span>${st.name} <span class="note">${st.en}</span></h3>
+      <ul>${st.traits.map(t=>`<li>${t}</li>`).join("")}</ul>
+      ${top.includes(k)?`<p style="margin:10px 0 0"><b>與自己對話：</b>${st.self}</p>`:""}</div>`;
+  });
+  r.innerHTML = html;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function esc(t){return t.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+}
+</script>
+</body>
+</html>
